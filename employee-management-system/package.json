@@ -1,29 +1,41 @@
 {
   "name": "employee-management-system",
   "version": "1.0.0",
-  "description": "A professional Employee Management System REST API built with Node.js and Express.js, featuring full CRUD operations, validation middleware, centralized error handling, and a modern glassmorphism-styled dashboard frontend.",
-  "main": "server.js",
+  "description": "A professional full-stack Employee Management System built with Node.js, Express, MongoDB and Mongoose.",
+  "main": "app.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "seed": "node config/seed.js"
   },
   "keywords": [
     "employee-management",
-    "rest-api",
-    "express",
     "nodejs",
-    "crud"
+    "express",
+    "mongodb",
+    "mongoose",
+    "crud",
+    "rest-api"
   ],
-  "author": "Senior Full Stack Engineer",
+  "author": "Your Name",
   "license": "MIT",
   "dependencies": {
+    "express": "^4.19.2",
+    "mongoose": "^8.5.1",
+    "dotenv": "^16.4.5",
     "cors": "^2.8.5",
-    "express": "^4.19.2"
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "express-async-errors": "^3.1.1",
+    "compression": "^1.7.4",
+    "express-rate-limit": "^7.4.0",
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^2.4.3"
   },
   "devDependencies": {
     "nodemon": "^3.1.4"
   },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=18.0.0"
   }
 }

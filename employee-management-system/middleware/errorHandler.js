@@ -1,34 +1,52 @@
-/**
- * errorHandler.js
- * Centralized error-handling middleware. Any error thrown (or passed via
- * next(err)) anywhere in the app ends up here, guaranteeing a single,
- * consistent JSON error shape across the whole API.
- */
-const { sendError } = require('../utils/apiResponse');
+const ApiError = require('../utils/ApiError');
 
 /**
- * 404 handler for routes that don't match anything.
- * Must be registered AFTER all real routes.
+ * 404 handler for unmatched API routes.
  */
-function notFoundHandler(req, res) {
-  return sendError(res, 404, `Route not found: ${req.method} ${req.originalUrl}`, {});
-}
+const notFound = (req, res, next) => {
+  next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
+};
 
 /**
- * Global error handler. Must be registered LAST (after notFoundHandler),
- * and must keep the (err, req, res, next) 4-argument signature so Express
- * recognizes it as an error-handling middleware.
+ * Central error handler. Normalizes Mongoose / Mongo / custom ApiErrors
+ * into a single consistent JSON error shape.
  */
 // eslint-disable-next-line no-unused-vars
-function globalErrorHandler(err, req, res, next) {
-  // Log full error server-side for debugging (never expose stack to client).
-  console.error(`[ERROR] ${req.method} ${req.originalUrl} ->`, err);
+const errorHandler = (err, req, res, next) => {
+  let statusCode = err.statusCode || 500;
+  let message = err.message || 'Internal Server Error';
+  let errors = err.errors || [];
 
-  const statusCode = err.statusCode || 500;
-  const message = err.isOperational ? err.message : 'Internal Server Error';
-  const errors = err.errors || {};
+  // Mongoose validation error
+  if (err.name === 'ValidationError') {
+    statusCode = 400;
+    errors = Object.values(err.errors).map((e) => e.message);
+    message = 'Validation failed';
+  }
 
-  return sendError(res, statusCode, message, errors);
-}
+  // Mongoose bad ObjectId (CastError)
+  if (err.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid value for field "${err.path}": ${err.value}`;
+  }
 
-module.exports = { notFoundHandler, globalErrorHandler };
+  // Duplicate key error (e.g. unique email)
+  if (err.code === 11000) {
+    statusCode = 409;
+    const field = Object.keys(err.keyValue || {})[0] || 'field';
+    message = `An employee with this ${field} already exists`;
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    console.error(err);
+  }
+
+  res.status(statusCode).json({
+    success: false,
+    message,
+    errors,
+    ...(process.env.NODE_ENV !== 'production' && { stack: err.stack }),
+  });
+};
+
+module.exports = { notFound, errorHandler };

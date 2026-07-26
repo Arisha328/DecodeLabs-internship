@@ -1,32 +1,29 @@
-/**
- * employeeRoutes.js
- * Defines all /api/employees routes and wires them to their controller
- * and middleware. Route definitions stay declarative and delegate all
- * logic to controllers/middleware.
- */
 const express = require('express');
 const router = express.Router();
 
-const employeeController = require('../controllers/employeeController');
-const { validateCreateEmployee, validateUpdateEmployee } = require('../middleware/validateEmployee');
-const asyncHandler = require('../utils/asyncHandler');
+const {
+  createEmployee,
+  getEmployees,
+  getEmployeeById,
+  updateEmployee,
+  deleteEmployee,
+  getStats,
+} = require('../controllers/employeeController');
 
-// GET /api/employees/stats/summary  (placed before /:id to avoid route collision)
-router.get('/stats/summary', asyncHandler(employeeController.getEmployeeStats));
+const { validateEmployeeBody } = require('../middleware/validateEmployee');
 
-// GET /api/employees
-router.get('/', asyncHandler(employeeController.getAllEmployees));
+// Stats must be declared before the /:id route so "stats" isn't parsed as an ID
+router.get('/stats/summary', getStats);
 
-// GET /api/employees/:id
-router.get('/:id', asyncHandler(employeeController.getEmployeeById));
+router
+  .route('/')
+  .get(getEmployees)
+  .post(validateEmployeeBody(false), createEmployee);
 
-// POST /api/employees
-router.post('/', validateCreateEmployee, asyncHandler(employeeController.createEmployee));
-
-// PUT /api/employees/:id
-router.put('/:id', validateUpdateEmployee, asyncHandler(employeeController.updateEmployee));
-
-// DELETE /api/employees/:id
-router.delete('/:id', asyncHandler(employeeController.deleteEmployee));
+router
+  .route('/:id')
+  .get(getEmployeeById)
+  .put(validateEmployeeBody(true), updateEmployee)
+  .delete(deleteEmployee);
 
 module.exports = router;

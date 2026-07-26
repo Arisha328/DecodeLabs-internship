@@ -1,170 +1,163 @@
-/**
- * employeeController.js
- * Contains the request-handling logic for every /api/employees endpoint.
- * Controllers stay "thin": they parse input, delegate to the model layer,
- * and format the response. Business rules (duplicate email, not-found, etc.)
- * live here since this is a simple app; in a larger app they'd move to a
- * dedicated service layer.
- */
-const employeeModel = require('../models/employeeModel');
-const { sendSuccess } = require('../utils/apiResponse');
+const Employee = require('../models/Employee');
 const ApiError = require('../utils/ApiError');
 
 /**
- * GET /api/employees
- * Supports optional query params:
- *   ?search=   free-text search across name, email, job title, department
- *   ?department= filter by exact department
- *   ?status=     filter by exact status
+ * @desc    Create a new employee
+ * @route   POST /api/employees
+ * @access  Public (JWT-ready — see middleware/auth.js placeholder)
  */
-async function getAllEmployees(req, res) {
-  const { search, department, status } = req.query;
-  let employees = employeeModel.findAll();
+const createEmployee = async (req, res) => {
+  const employee = await Employee.create(req.body);
+  res.status(201).json({
+    success: true,
+    message: 'Employee created successfully',
+    data: employee,
+  });
+};
 
-  if (department) {
-    employees = employees.filter(
-      (emp) => emp.department.toLowerCase() === String(department).toLowerCase()
-    );
-  }
+/**
+ * @desc    Get all employees with search, filter, sorting & pagination
+ * @route   GET /api/employees
+ * @query   search, department, status, sortBy, order, page, limit
+ * @access  Public
+ */
+const getEmployees = async (req, res) => {
+  const {
+    search = '',
+    department = '',
+    status = '',
+    sortBy = 'createdAt',
+    order = 'desc',
+    page = 1,
+    limit = 10,
+  } = req.query;
 
-  if (status) {
-    employees = employees.filter((emp) => emp.status.toLowerCase() === String(status).toLowerCase());
-  }
+  const query = {};
 
   if (search) {
-    const term = String(search).toLowerCase().trim();
-    employees = employees.filter((emp) => {
-      const haystack = `${emp.firstName} ${emp.lastName} ${emp.email} ${emp.jobTitle} ${emp.department}`.toLowerCase();
-      return haystack.includes(term);
-    });
+    query.$or = [
+      { name: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
+      { position: { $regex: search, $options: 'i' } },
+    ];
   }
 
-  return sendSuccess(res, 200, 'Employees retrieved successfully', {
+  if (department) query.department = department;
+  if (status) query.status = status;
+
+  const allowedSortFields = ['name', 'email', 'department', 'salary', 'joiningDate', 'createdAt', 'status'];
+  const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+  const sortOrder = order === 'asc' ? 1 : -1;
+
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const skip = (pageNum - 1) * limitNum;
+
+  const [employees, total] = await Promise.all([
+    Employee.find(query).sort({ [sortField]: sortOrder }).skip(skip).limit(limitNum),
+    Employee.countDocuments(query),
+  ]);
+
+  res.status(200).json({
+    success: true,
     count: employees.length,
-    employees,
+    total,
+    totalPages: Math.ceil(total / limitNum),
+    currentPage: pageNum,
+    data: employees,
   });
-}
+};
 
 /**
- * GET /api/employees/:id
+ * @desc    Get a single employee by ID
+ * @route   GET /api/employees/:id
+ * @access  Public
  */
-async function getEmployeeById(req, res) {
-  const { id } = req.params;
-
-  if (!/^\d+$/.test(id)) {
-    throw new ApiError(400, 'Employee id must be a valid number.', { id: 'Invalid id format.' });
-  }
-
-  const employee = employeeModel.findById(id);
+const getEmployeeById = async (req, res) => {
+  const employee = await Employee.findById(req.params.id);
 
   if (!employee) {
-    throw new ApiError(404, `Employee with id ${id} not found.`);
+    throw new ApiError(404, `No employee found with id ${req.params.id}`);
   }
 
-  return sendSuccess(res, 200, 'Employee retrieved successfully', { employee });
-}
+  res.status(200).json({ success: true, data: employee });
+};
 
 /**
- * POST /api/employees
- * Assumes validateCreateEmployee middleware already ran and req.body is valid.
+ * @desc    Update an employee
+ * @route   PUT /api/employees/:id
+ * @access  Public
  */
-async function createEmployee(req, res) {
-  const { email } = req.body;
-
-  const duplicate = employeeModel.findByEmail(email);
-  if (duplicate) {
-    throw new ApiError(409, 'An employee with this email already exists.', {
-      email: 'Email must be unique.',
-    });
-  }
-
-  const employee = employeeModel.create(req.body);
-  return sendSuccess(res, 201, 'Employee created successfully', { employee });
-}
-
-/**
- * PUT /api/employees/:id
- * Assumes validateUpdateEmployee middleware already ran and req.body is valid.
- */
-async function updateEmployee(req, res) {
-  const { id } = req.params;
-
-  if (!/^\d+$/.test(id)) {
-    throw new ApiError(400, 'Employee id must be a valid number.', { id: 'Invalid id format.' });
-  }
-
-  const existing = employeeModel.findById(id);
-  if (!existing) {
-    throw new ApiError(404, `Employee with id ${id} not found.`);
-  }
-
-  if (req.body.email) {
-    const duplicate = employeeModel.findByEmail(req.body.email, id);
-    if (duplicate) {
-      throw new ApiError(409, 'Another employee is already using this email.', {
-        email: 'Email must be unique.',
-      });
-    }
-  }
-
-  const updated = employeeModel.update(id, req.body);
-  return sendSuccess(res, 200, 'Employee updated successfully', { employee: updated });
-}
-
-/**
- * DELETE /api/employees/:id
- */
-async function deleteEmployee(req, res) {
-  const { id } = req.params;
-
-  if (!/^\d+$/.test(id)) {
-    throw new ApiError(400, 'Employee id must be a valid number.', { id: 'Invalid id format.' });
-  }
-
-  const existing = employeeModel.findById(id);
-  if (!existing) {
-    throw new ApiError(404, `Employee with id ${id} not found.`);
-  }
-
-  employeeModel.remove(id);
-  return sendSuccess(res, 200, 'Employee deleted successfully', { employee: existing });
-}
-
-/**
- * GET /api/employees/stats/summary
- * Small dashboard-friendly aggregate endpoint (bonus, not required but
- * useful for the "Dashboard" UI requirement).
- */
-async function getEmployeeStats(req, res) {
-  const employees = employeeModel.findAll();
-
-  const totalEmployees = employees.length;
-  const activeCount = employees.filter((e) => e.status === 'Active').length;
-  const onLeaveCount = employees.filter((e) => e.status === 'On Leave').length;
-  const terminatedCount = employees.filter((e) => e.status === 'Terminated').length;
-  const totalSalary = employees.reduce((sum, e) => sum + e.salary, 0);
-  const avgSalary = totalEmployees > 0 ? Math.round(totalSalary / totalEmployees) : 0;
-
-  const departmentBreakdown = employees.reduce((acc, emp) => {
-    acc[emp.department] = (acc[emp.department] || 0) + 1;
-    return acc;
-  }, {});
-
-  return sendSuccess(res, 200, 'Employee statistics retrieved successfully', {
-    totalEmployees,
-    activeCount,
-    onLeaveCount,
-    terminatedCount,
-    avgSalary,
-    departmentBreakdown,
+const updateEmployee = async (req, res) => {
+  const employee = await Employee.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+    runValidators: true,
   });
-}
+
+  if (!employee) {
+    throw new ApiError(404, `No employee found with id ${req.params.id}`);
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Employee updated successfully',
+    data: employee,
+  });
+};
+
+/**
+ * @desc    Delete an employee
+ * @route   DELETE /api/employees/:id
+ * @access  Public
+ */
+const deleteEmployee = async (req, res) => {
+  const employee = await Employee.findByIdAndDelete(req.params.id);
+
+  if (!employee) {
+    throw new ApiError(404, `No employee found with id ${req.params.id}`);
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Employee deleted successfully',
+    data: employee,
+  });
+};
+
+/**
+ * @desc    Dashboard statistics — totals, department breakdown, status breakdown
+ * @route   GET /api/employees/stats/summary
+ * @access  Public
+ */
+const getStats = async (req, res) => {
+  const [total, active, onLeave, terminated, byDepartment, salaryAgg] = await Promise.all([
+    Employee.countDocuments(),
+    Employee.countDocuments({ status: 'Active' }),
+    Employee.countDocuments({ status: 'On Leave' }),
+    Employee.countDocuments({ status: 'Terminated' }),
+    Employee.aggregate([{ $group: { _id: '$department', count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
+    Employee.aggregate([{ $group: { _id: null, avgSalary: { $avg: '$salary' }, totalSalary: { $sum: '$salary' } } }]),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      total,
+      active,
+      onLeave,
+      terminated,
+      byDepartment,
+      avgSalary: salaryAgg[0]?.avgSalary || 0,
+      totalSalary: salaryAgg[0]?.totalSalary || 0,
+    },
+  });
+};
 
 module.exports = {
-  getAllEmployees,
-  getEmployeeById,
   createEmployee,
+  getEmployees,
+  getEmployeeById,
   updateEmployee,
   deleteEmployee,
-  getEmployeeStats,
+  getStats,
 };

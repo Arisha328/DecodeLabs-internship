@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>404 — Page not found | Roster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0B0C10; --ink:#F5F6F8; --muted:#8A8F98; --accent:#5B5FEF; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--ink); font-family: 'Inter', sans-serif; text-align: center; padding: 24px;
+  }
+  .code { font-size: clamp(64px, 14vw, 140px); font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+    background: linear-gradient(135deg, #5B5FEF, #8B8FFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 { font-size: 22px; margin: 8px 0 8px; font-weight: 700; }
+  p { color: var(--muted); margin: 0 0 28px; font-size: 15px; }
+  a.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 10px;
+    background: var(--accent); color: white; text-decoration: none; font-weight: 600; font-size: 14px; }
+  a.btn:hover { background: #4A4EDB; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="code">404</div>
+    <h1>This page wandered off the org chart</h1>
+    <p>The page you're looking for doesn't exist or may have been moved.</p>
+    <a class="btn" href="/">← Back to Dashboard</a>
+  </div>
+</body>
+</html>
