@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NovaHR — Employee Management System</title>
+<meta name="description" content="A modern, professional Employee Management System dashboard." />
+
+<!-- Google Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Font Awesome icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ============================= NAVBAR ============================= -->
+<nav class="navbar">
+  <a href="#" class="navbar-brand" data-page="landing">
+    <span class="brand-icon"><i class="fa-solid fa-people-group"></i></span>
+    NovaHR
+  </a>
+
+  <button class="navbar-toggle" id="navToggle" aria-label="Toggle navigation">
+    <span></span><span></span><span></span>
+  </button>
+
+  <ul class="navbar-links" id="navLinks">
+    <li><a href="#" class="nav-link active" data-page="landing">Home</a></li>
+    <li><a href="#" class="nav-link" data-page="dashboard">Dashboard</a></li>
+    <li><a href="#" class="nav-link" data-page="employees">Employees</a></li>
+    <li><a href="#" class="nav-link" id="navAddEmployee">+ Add Employee</a></li>
+  </ul>
+</nav>
+
+<!-- ============================= LANDING PAGE ============================= -->
+<section class="page active" id="page-landing">
+  <div class="hero">
+    <div class="hero-content">
+      <span class="hero-badge"><i class="fa-solid fa-sparkles"></i> Modern Backend API Demo Project</span>
+      <h1>Manage Your Workforce with NovaHR</h1>
+      <p>
+        A beautifully designed, production-quality Employee Management System —
+        built with Node.js, Express.js, and a modern glassmorphism dashboard UI.
+        Full CRUD, real-time validation, and a real SaaS-grade experience.
+      </p>
+      <div class="hero-actions">
+        <a href="#" class="btn btn-primary" data-page="dashboard">
+          <i class="fa-solid fa-gauge-high"></i> Go to Dashboard
+        </a>
+        <a href="#" class="btn btn-outline" data-page="employees">
+          <i class="fa-solid fa-users"></i> View Employees
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="features">
+    <div class="section-heading">
+      <span class="eyebrow">Why NovaHR</span>
+      <h2>Everything you need to manage employees</h2>
+      <p>A complete REST API backend paired with a clean, responsive, professional frontend.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card glass">
+        <div class="feature-icon"><i class="fa-solid fa-database"></i></div>
+        <h3>Full CRUD REST API</h3>
+        <p>Create, read, update, and delete employee records through a clean Express.js API.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h3>Robust Validation</h3>
+        <p>Every field is validated server-side — emails, phone numbers, salaries, and more.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+        <h3>Instant Search & Filters</h3>
+        <p>Quickly find employees by name, department, or employment status.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon"><i class="fa-solid fa-chart-pie"></i></div>
+        <h3>Live Dashboard Stats</h3>
+        <p>Track headcount, average salary, and department breakdown at a glance.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon"><i class="fa-solid fa-mobile-screen"></i></div>
+        <h3>Fully Responsive</h3>
+        <p>Looks and works great on desktop, tablet, and mobile devices alike.</p>
+      </div>
+      <div class="feature-card glass">
+        <div class="feature-icon"><i class="fa-solid fa-bolt"></i></div>
+        <h3>Modern UI/UX</h3>
+        <p>Glassmorphism cards, smooth animations, and toast notifications throughout.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= DASHBOARD PAGE ============================= -->
+<section class="page" id="page-dashboard">
+  <div class="page-header">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Overview of your organization's workforce.</p>
+    </div>
+    <button class="btn btn-primary" id="dashboardAddBtn">
+      <i class="fa-solid fa-plus"></i> Add Employee
+    </button>
+  </div>
+
+  <div class="stats-grid" id="statsGrid">
+    <!-- Stat cards injected by JS -->
+  </div>
+
+  <div class="dept-breakdown glass">
+    <h3><i class="fa-solid fa-building"></i>&nbsp; Department Breakdown</h3>
+    <div id="deptBreakdown"><!-- injected by JS --></div>
+  </div>
+</section>
+
+<!-- ============================= EMPLOYEES PAGE ============================= -->
+<section class="page" id="page-employees">
+  <div class="page-header">
+    <div>
+      <h1>Employees</h1>
+      <p>View, search, and manage all employee records.</p>
+    </div>
+    <button class="btn btn-primary" id="employeesAddBtn">
+      <i class="fa-solid fa-plus"></i> Add Employee
+    </button>
+  </div>
+
+  <div class="toolbar glass">
+    <div class="search-wrap">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="text" id="searchInput" placeholder="Search by name, email, job title..." />
+    </div>
+    <select class="select-filter" id="departmentFilter">
+      <option value="">All Departments</option>
+    </select>
+    <select class="select-filter" id="statusFilter">
+      <option value="">All Statuses</option>
+      <option value="Active">Active</option>
+      <option value="On Leave">On Leave</option>
+      <option value="Terminated">Terminated</option>
+    </select>
+  </div>
+
+  <div class="employee-grid" id="employeeGrid">
+    <!-- Employee cards / loader / empty state injected by JS -->
+  </div>
+</section>
+
+<footer class="footer">
+  &copy; 2026 NovaHR — Employee Management System. Built with Node.js &amp; Express.js.
+</footer>
+
+<!-- ============================= ADD / EDIT MODAL ============================= -->
+<div class="modal-overlay" id="employeeModalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Add New Employee</h2>
+      <button class="modal-close" id="modalCloseBtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <form id="employeeForm" novalidate>
+      <input type="hidden" id="employeeId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="firstName">First Name <span class="req">*</span></label>
+          <input type="text" id="firstName" name="firstName" placeholder="e.g. John" />
+          <span class="field-error" data-error-for="firstName"></span>
+        </div>
+        <div class="form-group">
+          <label for="lastName">Last Name <span class="req">*</span></label>
+          <input type="text" id="lastName" name="lastName" placeholder="e.g. Doe" />
+          <span class="field-error" data-error-for="lastName"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email <span class="req">*</span></label>
+          <input type="email" id="email" name="email" placeholder="john.doe@company.com" />
+          <span class="field-error" data-error-for="email"></span>
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone <span class="req">*</span></label>
+          <input type="text" id="phone" name="phone" placeholder="+1 555 123 4567" />
+          <span class="field-error" data-error-for="phone"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="department">Department <span class="req">*</span></label>
+          <select id="department" name="department">
+            <option value="">Select department</option>
+          </select>
+          <span class="field-error" data-error-for="department"></span>
+        </div>
+        <div class="form-group">
+          <label for="jobTitle">Job Title <span class="req">*</span></label>
+          <input type="text" id="jobTitle" name="jobTitle" placeholder="e.g. Software Engineer" />
+          <span class="field-error" data-error-for="jobTitle"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="salary">Salary (USD) <span class="req">*</span></label>
+          <input type="number" id="salary" name="salary" placeholder="e.g. 85000" min="0" />
+          <span class="field-error" data-error-for="salary"></span>
+        </div>
+        <div class="form-group">
+          <label for="joiningDate">Joining Date <span class="req">*</span></label>
+          <input type="date" id="joiningDate" name="joiningDate" />
+          <span class="field-error" data-error-for="joiningDate"></span>
+        </div>
+
+        <div class="form-group full">
+          <label for="status">Employment Status</label>
+          <select id="status" name="status">
+            <option value="Active">Active</option>
+            <option value="On Leave">On Leave</option>
+            <option value="Terminated">Terminated</option>
+          </select>
+          <span class="field-error" data-error-for="status"></span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="modalCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modalSubmitBtn">
+            <i class="fa-solid fa-check"></i> <span id="modalSubmitText">Save Employee</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================= DELETE CONFIRM MODAL ============================= -->
+<div class="modal-overlay confirm-modal" id="confirmModalOverlay">
+  <div class="modal">
+    <div class="confirm-icon"><i class="fa-solid fa-trash"></i></div>
+    <h2>Delete Employee?</h2>
+    <p id="confirmMessage">This action cannot be undone. Are you sure you want to delete this employee record?</p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" id="confirmCancelBtn">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+        <i class="fa-solid fa-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================= TOAST CONTAINER ============================= -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
